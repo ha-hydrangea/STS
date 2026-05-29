@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>원자로의 시간 — 핵의 선택 v3</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;600;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#050c0a;--bg2:#091310;--panel:#0f1f1a;--card:#142820;
+  --border:rgba(0,220,130,0.12);--border2:rgba(0,220,130,0.28);
+  --g:#00dc82;--g2:#00b368;--g3:#009956;
+  --amber:#f0a500;--red:#e8463a;--blue:#3a9de8;
+  --teal:#00c4aa;--coral:#e8603a;--purple:#9a5fe8;
+  --text:#c8ffe8;--text2:#7ab89a;--text3:#3d7a5a;
+  --mono:'Share Tech Mono',monospace;
+  --serif:'Noto Serif KR',serif;
+  --sans:'Noto Sans KR',sans-serif;
+}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);}
+body::before{content:'';position:fixed;inset:0;background:
+  radial-gradient(ellipse 60% 40% at 15% 85%,rgba(0,180,100,0.04) 0%,transparent 70%),
+  radial-gradient(ellipse 40% 60% at 85% 15%,rgba(0,150,80,0.03) 0%,transparent 70%);
+  pointer-events:none;z-index:0;}
+body::after{content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.05) 3px,rgba(0,0,0,0.05) 4px);
+  pointer-events:none;z-index:0;}
+
+/* ── SCREENS ── */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;
+  overflow:hidden;opacity:0;pointer-events:none;transition:opacity 0.35s ease;z-index:1;}
+.screen.active{opacity:1;pointer-events:all;}
+
+/* ── INTRO ── */
+#s-intro{align-items:center;justify-content:center;padding:40px 20px;gap:0;}
+.intro-core{width:90px;height:90px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,220,130,0.85) 0%,rgba(0,180,100,0.3) 55%,transparent 100%);
+  box-shadow:0 0 60px rgba(0,220,130,0.45),0 0 120px rgba(0,220,130,0.15);
+  margin-bottom:28px;animation:cPulse 3s ease-in-out infinite;}
+@keyframes cPulse{0%,100%{box-shadow:0 0 60px rgba(0,220,130,0.45),0 0 120px rgba(0,220,130,0.15);}
+  50%{box-shadow:0 0 90px rgba(0,220,130,0.65),0 0 160px rgba(0,220,130,0.25);}}
+.intro-eyebrow{font-family:var(--mono);font-size:10px;color:var(--g);letter-spacing:4px;margin-bottom:14px;opacity:0.7;}
+.intro-h{font-family:var(--serif);font-size:clamp(26px,5vw,50px);font-weight:700;
+  color:#fff;text-align:center;line-height:1.1;margin-bottom:10px;
+  text-shadow:0 0 40px rgba(0,220,130,0.3);}
+.intro-sub{font-size:13px;color:var(--text2);text-align:center;margin-bottom:44px;letter-spacing:1px;}
+.btn-primary{font-family:var(--mono);font-size:12px;letter-spacing:3px;
+  padding:13px 38px;background:transparent;border:1px solid var(--g);color:var(--g);
+  cursor:pointer;transition:all 0.22s;position:relative;overflow:hidden;}
+.btn-primary::before{content:'';position:absolute;inset:0;background:var(--g);
+  transform:scaleX(0);transform-origin:left;transition:transform 0.22s;}
+.btn-primary:hover::before{transform:scaleX(1);}
+.btn-primary:hover{color:var(--bg);}
+.btn-primary span{position:relative;z-index:1;}
+
+/* ── CHARACTER SELECT ── */
+#s-char{padding:0;display:flex;flex-direction:column;overflow:hidden;}
+.char-header{text-align:center;padding:28px 20px 18px;flex-shrink:0;}
+.char-header h2{font-family:var(--serif);font-size:22px;font-weight:600;color:#fff;margin-bottom:6px;}
+.char-header p{font-size:12px;color:var(--text2);}
+.char-scroll{flex:1;overflow-y:auto;padding:0 16px 24px;}
+.char-scroll::-webkit-scrollbar{width:3px;}
+.char-scroll::-webkit-scrollbar-thumb{background:var(--g3);}
+.char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));
+  gap:12px;max-width:1000px;margin:0 auto;}
+.char-card{background:var(--panel);border:1px solid var(--border);
+  padding:20px 18px;cursor:pointer;transition:all 0.22s;
+  position:relative;overflow:hidden;}
+.char-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--cc,var(--g));transform:scaleY(0);transform-origin:bottom;transition:transform 0.22s;}
+.char-card:hover{border-color:var(--cc,var(--g));background:var(--card);}
+.char-card:hover::before{transform:scaleY(1);}
+.cc-name{font-family:var(--serif);font-size:18px;font-weight:700;color:var(--cc,var(--g));margin-bottom:3px;}
+.cc-role{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:2px;
+  text-transform:uppercase;margin-bottom:12px;}
+.cc-desc{font-size:12px;color:var(--text);line-height:1.7;margin-bottom:10px;}
+.cc-trait{font-size:11px;color:var(--text3);font-style:italic;margin-bottom:10px;}
+.cc-stats{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;}
+.cc-stat{font-family:var(--mono);font-size:9px;padding:2px 7px;
+  border:1px solid var(--cc,var(--g));color:var(--cc,var(--g));}
+.cc-focus{font-size:11px;color:var(--text2);line-height:1.6;
+  padding-top:10px;border-top:1px solid var(--border);}
+
+/* ── GAME ── */
+#s-game{flex-direction:row;overflow:hidden;}
+.left-panel{width:210px;min-width:210px;background:var(--bg2);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;
+  padding:18px 14px;overflow-y:auto;}
+.left-panel::-webkit-scrollbar{width:3px;}
+.left-panel::-webkit-scrollbar-thumb{background:var(--g3);}
+.lp-name{font-family:var(--serif);font-size:15px;font-weight:700;margin-bottom:2px;}
+.lp-role{font-family:var(--mono);font-size:8px;color:var(--text3);letter-spacing:2px;}
+.lp-div{height:1px;background:var(--border);margin:14px 0;}
+.sblock{margin-bottom:12px;}
+.slabel{font-family:var(--mono);font-size:8px;color:var(--text3);letter-spacing:2px;margin-bottom:4px;}
+.srow{display:flex;align-items:center;gap:7px;}
+.sval{font-family:var(--mono);font-size:15px;font-weight:bold;min-width:30px;}
+.sbar{flex:1;height:3px;background:rgba(255,255,255,0.05);border-radius:2px;overflow:hidden;}
+.sfill{height:100%;border-radius:2px;transition:width 0.55s ease;}
+.phase-list{margin-top:auto;padding-top:10px;}
+.ph-item{font-family:var(--mono);font-size:9px;padding:5px 7px;margin-bottom:3px;
+  color:var(--text3);letter-spacing:1px;border-left:2px solid transparent;transition:all 0.2s;}
+.ph-item.done{color:var(--text2);border-left-color:var(--g3);}
+.ph-item.active{color:var(--g);border-left-color:var(--g);background:rgba(0,220,130,0.05);}
+
+.main-area{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.main-scroll{flex:1;overflow-y:auto;padding:28px 36px;}
+.main-scroll::-webkit-scrollbar{width:4px;}
+.main-scroll::-webkit-scrollbar-thumb{background:var(--g3);}
+
+.ph-eyebrow{font-family:var(--mono);font-size:9px;color:var(--g);letter-spacing:3px;margin-bottom:10px;opacity:0.7;}
+.ph-title{font-family:var(--serif);font-size:clamp(16px,2.2vw,23px);font-weight:700;
+  color:#fff;margin-bottom:22px;line-height:1.3;}
+.sit-box{background:var(--panel);border:1px solid var(--border);
+  border-left:3px solid var(--g);padding:18px 22px;margin-bottom:24px;}
+.sit-tag{font-family:var(--mono);font-size:8px;color:var(--g);letter-spacing:3px;margin-bottom:8px;opacity:0.7;}
+.sit-text{font-size:13px;line-height:1.9;color:var(--text);font-weight:300;}
+.choices-label{font-family:var(--mono);font-size:8px;color:var(--text3);letter-spacing:3px;margin-bottom:10px;}
+.choice-list{display:flex;flex-direction:column;gap:8px;}
+.choice-btn{background:var(--panel);border:1px solid var(--border);
+  padding:0;cursor:pointer;text-align:left;transition:all 0.2s;
+  position:relative;overflow:hidden;}
+.choice-btn::after{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;
+  background:var(--g);transform:scaleY(0);transform-origin:bottom;transition:transform 0.2s;}
+.choice-btn:hover{border-color:var(--border2);background:var(--card);}
+.choice-btn:hover::after{transform:scaleY(1);}
+.choice-btn:disabled{opacity:0.5;cursor:not-allowed;}
+.ch-inner{padding:14px 18px;}
+.ch-num{font-family:var(--mono);font-size:9px;color:var(--g);letter-spacing:2px;margin-bottom:6px;}
+.ch-text{font-size:13px;color:var(--text);line-height:1.7;margin-bottom:8px;}
+.ch-effs{display:flex;gap:5px;flex-wrap:wrap;}
+.eff-b{font-family:var(--mono);font-size:10px;padding:2px 7px;border:1px solid;}
+.eff-p{border-color:var(--g2);color:var(--g);background:rgba(0,220,130,0.05);}
+.eff-n{border-color:rgba(232,70,58,0.5);color:var(--red);background:rgba(232,70,58,0.05);}
+.eff-z{border-color:var(--border);color:var(--text3);}
+.ch-summary{padding:8px 18px;background:var(--bg2);border-top:1px solid var(--border);
+  font-size:11px;color:var(--text3);font-style:italic;}
+
+/* DELTA BAR */
+.delta-bar{min-height:48px;display:flex;align-items:center;flex-wrap:wrap;gap:7px;
+  padding:9px 18px;margin-top:14px;background:var(--bg2);
+  border:1px solid var(--border);border-left:3px solid var(--g);
+  opacity:0;transition:opacity 0.3s ease;}
+.delta-bar.vis{opacity:1;}
+.delta-bar-lbl{font-family:var(--mono);font-size:8px;color:var(--text3);letter-spacing:2px;width:100%;margin-bottom:3px;}
+.dc{font-family:var(--mono);font-size:12px;font-weight:bold;padding:4px 12px;border-radius:2px;}
+.dc-p{background:rgba(0,220,130,0.12);color:var(--g);border:1px solid rgba(0,220,130,0.4);}
+.dc-n{background:rgba(232,70,58,0.12);color:var(--red);border:1px solid rgba(232,70,58,0.4);}
+.dc-z{background:rgba(120,180,150,0.07);color:var(--text3);border:1px solid var(--border);}
+
+.warn-strip{background:rgba(232,70,58,0.08);border-top:1px solid rgba(232,70,58,0.3);
+  padding:7px 36px;font-family:var(--mono);font-size:9px;color:var(--red);
+  letter-spacing:2px;display:none;}
+.warn-strip.show{display:block;}
+
+/* ── EVENT SCREEN ── */
+#s-event{align-items:center;justify-content:center;padding:40px 24px;text-align:center;gap:0;}
+.ev-glow{width:76px;height:76px;border-radius:50%;
+  background:radial-gradient(circle,rgba(240,165,0,0.65) 0%,rgba(240,165,0,0.1) 65%,transparent 100%);
+  box-shadow:0 0 40px rgba(240,165,0,0.45);margin:0 auto 26px;
+  animation:evP 1.6s ease-in-out infinite;}
+@keyframes evP{0%,100%{box-shadow:0 0 40px rgba(240,165,0,0.45);}50%{box-shadow:0 0 70px rgba(240,165,0,0.75);}}
+.ev-eyebrow{font-family:var(--mono);font-size:9px;color:var(--amber);letter-spacing:4px;margin-bottom:18px;}
+.ev-title{font-family:var(--serif);font-size:clamp(17px,2.5vw,24px);font-weight:700;
+  color:var(--amber);margin-bottom:18px;line-height:1.3;}
+.ev-body{font-size:13px;line-height:1.9;color:var(--text);max-width:540px;margin:0 auto 28px;font-weight:300;}
+.ev-effs{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-bottom:32px;}
+.ev-chip{font-family:var(--mono);font-size:12px;font-weight:bold;padding:6px 16px;border-radius:2px;}
+.evc-p{background:rgba(0,220,130,0.12);color:var(--g);border:1px solid rgba(0,220,130,0.4);}
+.evc-n{background:rgba(232,70,58,0.12);color:var(--red);border:1px solid rgba(232,70,58,0.4);}
+.ev-cont{font-family:var(--mono);font-size:11px;letter-spacing:2px;
+  padding:12px 32px;background:transparent;border:1px solid var(--amber);
+  color:var(--amber);cursor:pointer;transition:all 0.22s;position:relative;overflow:hidden;}
+.ev-cont::before{content:'';position:absolute;inset:0;background:var(--amber);
+  transform:scaleX(0);transform-origin:left;transition:transform 0.22s;}
+.ev-cont:hover::before{transform:scaleX(1);}
+.ev-cont:hover{color:var(--bg);}
+.ev-cont span{position:relative;z-index:1;}
+
+/* ── ENDING ── */
+#s-end{align-items:center;justify-content:center;padding:40px 20px;text-align:center;overflow-y:auto;gap:0;}
+.end-icon{font-size:66px;margin-bottom:22px;}
+.end-eyebrow{font-family:var(--mono);font-size:9px;letter-spacing:4px;margin-bottom:14px;opacity:0.7;}
+.end-title{font-family:var(--serif);font-size:clamp(20px,3.5vw,34px);font-weight:700;
+  margin-bottom:18px;line-height:1.2;}
+.end-body{font-size:13px;line-height:2;color:var(--text);max-width:560px;margin:0 auto 14px;font-weight:300;}
+.end-stats{display:flex;gap:18px;justify-content:center;margin:22px 0 30px;flex-wrap:wrap;}
+.end-stat{font-family:var(--mono);display:flex;flex-direction:column;align-items:center;gap:3px;}
+.es-label{font-size:8px;color:var(--text3);letter-spacing:2px;}
+.es-val{font-size:22px;font-weight:bold;}
+.end-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.end-btn{font-family:var(--mono);font-size:10px;letter-spacing:2px;
+  padding:11px 24px;background:transparent;border:1px solid;cursor:pointer;
+  transition:all 0.22s;position:relative;overflow:hidden;}
+.end-btn::before{content:'';position:absolute;inset:0;transform:scaleX(0);
+  transform-origin:left;transition:transform 0.22s;}
+.end-btn:hover::before{transform:scaleX(1);}
+.end-btn span{position:relative;z-index:1;}
+.eb-main{border-color:var(--g);color:var(--g);}
+.eb-main::before{background:var(--g);}
+.eb-main:hover{color:var(--bg);}
+.eb-sub{border-color:var(--text3);color:var(--text3);}
+.eb-sub::before{background:var(--text3);}
+.eb-sub:hover{color:var(--bg);}
+
+@media(max-width:620px){
+  .left-panel{width:0;min-width:0;padding:0;border:none;overflow:hidden;}
+  .main-scroll{padding:18px 14px;}
+  .char-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div class="screen active" id="s-intro">
+  <div class="intro-core"></div>
+  <div class="intro-eyebrow">SCENARIO // 대한민국 에너지 위기 2045</div>
+  <h1 class="intro-h">원자로의 시간</h1>
+  <p class="intro-sub">같은 프로젝트, 다섯 개의 시선. 당신은 누구인가?</p>
+  <button class="btn-primary" onclick="showScreen('s-char')"><span>시작하기 // START</span></button>
+</div>
+
+<!-- CHAR SELECT -->
+<div class="screen" id="s-char">
+  <div class="char-header">
+    <h2>캐릭터를 선택하세요</h2>
+    <p>선택한 캐릭터에 따라 시나리오 · 선택지 · 이벤트 · 엔딩이 모두 달라집니다</p>
+  </div>
+  <div class="char-scroll"><div class="char-grid" id="charGrid"></div></div>
+</div>
+
+<!-- GAME -->
+<div class="screen" id="s-game">
+  <div class="left-panel">
+    <div class="lp-name" id="lp-name"></div>
+    <div class="lp-role" id="lp-role"></div>
+    <div class="lp-div"></div>
+    <div class="sblock">
+      <div class="slabel">예산 // BUDGET</div>
+      <div class="srow">
+        <div class="sval" id="sv-b" style="color:var(--amber)">100</div>
+        <div class="sbar"><div class="sfill" id="sf-b" style="width:100%;background:var(--amber)"></div></div>
+      </div>
+    </div>
+    <div class="sblock">
+      <div class="slabel">안전 // SAFETY</div>
+      <div class="srow">
+        <div class="sval" id="sv-s" style="color:var(--blue)">50</div>
+        <div class="sbar"><div class="sfill" id="sf-s" style="width:50%;background:var(--blue)"></div></div>
+      </div>
+    </div>
+    <div class="sblock">
+      <div class="slabel">여론 // TRUST</div>
+      <div class="srow">
+        <div class="sval" id="sv-t" style="color:var(--g)">50</div>
+        <div class="sbar"><div class="sfill" id="sf-t" style="width:50%;background:var(--g)"></div></div>
+      </div>
+    </div>
+    <div class="sblock">
+      <div class="slabel">기술 // TECH</div>
+      <div class="srow">
+        <div class="sval" id="sv-k" style="color:var(--purple)">50</div>
+        <div class="sbar"><div class="sfill" id="sf-k" style="width:50%;background:var(--purple)"></div></div>
+      </div>
+    </div>
+    <div class="lp-div"></div>
+    <div class="phase-list" id="phaseList"></div>
+  </div>
+  <div class="main-area">
+    <div class="main-scroll" id="mainScroll">
+      <div class="ph-eyebrow" id="phEyebrow"></div>
+      <div class="ph-title" id="phTitle"></div>
+      <div class="sit-box">
+        <div class="sit-tag">// 상황 브리핑</div>
+        <div class="sit-text" id="sitText"></div>
+      </div>
+      <div class="choices-label">// 선택하십시오</div>
+      <div class="choice-list" id="choiceList"></div>
+      <div class="delta-bar" id="deltaBar">
+        <div class="delta-bar-lbl">// 선택 결과</div>
+      </div>
+    </div>
+    <div class="warn-strip" id="warnStrip"></div>
+  </div>
+</div>
+
+<!-- EVENT -->
+<div class="screen" id="s-event">
+  <div class="ev-glow"></div>
+  <div class="ev-eyebrow">⚠ 돌발 이벤트 발생</div>
+  <div class="ev-title" id="evTitle"></div>
+  <div class="ev-body" id="evBody"></div>
+  <div class="ev-effs" id="evEffs"></div>
+  <button class="ev-cont" onclick="afterEvent()"><span>계속하기 // CONTINUE</span></button>
+</div>
+
+<!-- ENDING -->
+<div class="screen" id="s-end">
+  <div class="end-icon" id="endIcon"></div>
+  <div class="end-eyebrow" id="endEyebrow"></div>
+  <div class="end-title" id="endTitle"></div>
+  <div class="end-body" id="endBody"></div>
+  <div class="end-stats" id="endStats"></div>
+  <div class="end-btns">
+    <button class="end-btn eb-main" onclick="restartSame()"><span>같은 캐릭터로 다시</span></button>
+    <button class="end-btn eb-sub" onclick="restartFull()"><span>캐릭터 변경</span></button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════
+const CHARS = [
+{
+  id:'jun',color:'#3a9de8',
+  name:'이준혁',role:'SMR 프로젝트 총감독',
+  desc:'20년 경력의 원자력 공학자. IAEA 파견 경험을 가진 국내 최고 수준의 SMR 설계 전문가. 수치와 원칙 앞에 타협을 모르는 완벽주의자.',
+  trait:'분석적 · 원칙주의 · 대중 소통 취약 · 장기 시야',
+  stats:['기술 +10','안전 +5'],
+  focus:'기술·안전 중심 루트 — 공학 원칙 vs 정치 압박',
+  init:{b:100,s:55,t:50,k:60},
+  phases:[
+    {title:'부지 선정 — 지질 데이터 vs 정치 로비',
+     sit:'세 후보지의 엔지니어링 데이터가 준혁의 책상 위에 쌓였다. 해안 부지는 냉각 효율 최우선이지만 인근 단층 문제가 미결이고, 폐 화력발전소 부지는 인프라가 갖춰져 있지만 토양 오염 정화 비용이 상당하다. 내륙 산간은 민원 없는 조용한 선택이지만 냉각수 확보에 추가 설계가 필요하다. 청와대 정하은 수석은 해안 부지를 밀고 있고, 어민 대표 김민준은 반대 연대를 예고했다.',
+     q:'공학적 최적해와 정치적 현실 사이에서 어떤 부지를 선택하겠는가?',
+     choices:[
+       {t:'해안 부지 선택. 지질 정밀 조사를 발주하는 동시에 어민 보상 협약을 선제적으로 체결해 반발을 관리한다.',e:{b:-15,s:+15,t:-10,k:+15},sum:'기술 최우선. 안전·기술 대폭 상승'},
+       {t:'폐 화력발전소 부지 선택. 기존 인프라 재활용으로 설계를 단순화하고 지역 고용 협약으로 주민을 설득한다.',e:{b:-20,s:+5,t:+10,k:+5},sum:'균형형. 예산 소모, 여론·기술 적정 확보'},
+       {t:'내륙 산간 부지 선택. 민원이 없어 착공이 빠르고, 냉각 시스템 추가 설계는 기술팀이 충분히 해결할 수 있다.',e:{b:-10,s:-5,t:+15,k:-5},sum:'여론 우선. 기술·안전 소폭 하락'},
+     ]},
+    {title:'인허가 — NSSC 격납 건물 두께 논쟁',
+     sit:'박서연 수석 심사관은 준혁의 설계에서 격납 건물 두께가 IAEA 권고치보다 5% 얇다는 점을 지적하며 허가를 보류했다. 이준혁은 최신 시뮬레이션 데이터가 충분하다고 확신하지만 박서연은 보강을 요구한다. 청와대는 "6주 내 해결"을 압박하고 있다.',
+     q:'동료 전문가의 이의를 어떻게 처리하겠는가?',
+     choices:[
+       {t:'박서연의 의견을 전면 수용한다. IAEA GEN-IV 최고 기준으로 자발적 상향하고 설계를 재작업한다.',e:{b:-20,s:+25,t:+10,k:+10},sum:'안전 극대화. 최고 비용, 안전·기술 대폭 상승'},
+       {t:'공개 기술 토론회를 열어 준혁의 계산 근거를 학계·언론에 공개하고 제3자 검증을 요청한다.',e:{b:-10,s:+10,t:+20,k:+5},sum:'투명성 전략. 여론·안전 동반 상승'},
+       {t:'법정 최소 기준으로 신청해 심사를 통과시킨다. 일정을 맞추는 것이 프로젝트 전체의 생존이다.',e:{b:+10,s:-15,t:-15,k:0},sum:'비용 절감. 예산 확보, 안전·여론 동반 타격'},
+     ]},
+    {title:'착공 준비 — 핵연료 공급망과 기술 독립',
+     sit:'핵연료 공급망을 확정해야 한다. 러시아산은 저렴하지만 지정학 리스크가 현실화되고 있고, 미국·프랑스산은 안정적이지만 단가가 높다. 세 번째 선택지는 준혁이 오래 품어온 꿈, 국내 농축 기술 R&D 투자다. 예산위원회는 "불확실한 미래에 대한 낭비"라며 반대하고 있다.',
+     q:'핵연료 공급망을 어떻게 설계할 것인가?',
+     choices:[
+       {t:'국내 핵연료 농축 기술 R&D에 전액 투자한다. 단기 손실을 감수하고 기술 독립의 첫 발을 내딛는다.',e:{b:-25,s:+5,t:0,k:+25},sum:'기술 독립형. 기술 최대 상승, 예산 대폭 소모'},
+       {t:'미국·프랑스산 핵연료 장기 계약을 체결하고, 남은 예산으로 국내 기술 파트너 육성을 병행한다.',e:{b:-20,s:+10,t:+5,k:+15},sum:'하이브리드형. 안전·기술 균형 상승'},
+       {t:'러시아산 저가 핵연료로 절감한 비용을 설계 고도화에 재투자한다.',e:{b:0,s:+5,t:-5,k:+10},sum:'비용 재투자형. 예산 유지, 기술 소폭 상승'},
+     ]},
+    {title:'건설 본공사 — 불량 부품 발각',
+     sit:'공사 3년차. 현장소장 오승민이 다급하게 보고해왔다. 하청업체 납품 핵심 용접 부품 중 규격 미달이 발견되었다. 이미 일부는 기초 구조물에 설치된 상태다. 오승민은 "선택적 보강"을 제안하며 일정 유지를 원하지만, 준혁의 직감은 전면 재검사를 요구하고 있다.',
+     q:'공기 지연과 안전 확보 사이에서 어느 쪽을 선택하겠는가?',
+     choices:[
+       {t:'불량 부품을 전면 교체하고 해당 하청업체를 즉시 퇴출한다. 오승민에게 전체 현장 재검사를 지시한다.',e:{b:-25,s:+25,t:+15,k:+5},sum:'안전 절대 우선. 최대 비용, 최고 신뢰 회복'},
+       {t:'독립 기관(원안위) 감사를 의뢰하고 조사 결과를 전면 공개한다.',e:{b:-15,s:+15,t:+25,k:0},sum:'투명성 전략. 여론 극대화'},
+       {t:'오승민 판단을 신뢰하고 선택적 보강만 진행한다. 일정을 지키는 것이 프로젝트 전체 신뢰의 문제다.',e:{b:-10,s:-15,t:-5,k:0},sum:'일정 우선. 안전 위험 누적'},
+     ]},
+    {title:'핵연료 장전 — 사이버 공격 경보',
+     sit:'장전식 D-14. 국가사이버안보센터가 긴급 경보를 발령했다. 원전 제어 시스템을 표적으로 한 APT 해킹 시도가 연속으로 탐지되고 있다. 동시에 김민준이 이끄는 주민 4천 명의 공개 대피 훈련 요구 서명이 접수되었다.',
+     q:'어느 위협에 우선 대응하겠는가?',
+     choices:[
+       {t:'제어 시스템 전면 보안 감사와 에어갭 강화를 즉시 시행한다. 대피 훈련은 다음 분기로 연기한다.',e:{b:-15,s:+20,t:-10,k:+15},sum:'기술 위협 우선. 안전·기술 상승, 여론 단기 타격'},
+       {t:'사이버 보안과 대피 훈련을 동시에 진행한다. 비용이 크지만 두 위협을 동시에 해소한다.',e:{b:-25,s:+20,t:+20,k:+10},sum:'전면 대비. 최고 비용, 모든 수치 개선'},
+       {t:'기존 보안 체계를 유지하고 주민 대피 훈련을 우선 진행한다.',e:{b:-10,s:-5,t:+20,k:0},sum:'여론 우선. 안전 소폭 약화'},
+     ]},
+    {title:'상업 운전 — 기술 유산의 방향',
+     sit:'운전 개시 직전. 준혁은 이 프로젝트가 단순 전력 생산을 넘어 한국 원전 기술의 국제 교범이 되길 바란다. 공학자로서, 그리고 이 나라의 에너지 미래를 설계하는 사람으로서 어떤 유산을 남길 것인가.',
+     q:'이 발전소를 어떤 유산으로 만들 것인가?',
+     choices:[
+       {t:'IAEA에 전체 설계·시공 데이터를 공개하고 국제 표준 제안 문서를 제출한다.',e:{b:0,s:+10,t:+10,k:+25},sum:'기술 패권. 기술 수치 최대 상승'},
+       {t:'UAE·폴란드·체코와 SMR 수출 협상을 즉각 개시한다.',e:{b:+15,s:0,t:+5,k:+15},sum:'수출 전략. 예산·기술 동반 상승'},
+       {t:'안전 교육 센터를 설립하고 지역 주민을 운전 보조 인력으로 훈련한다.',e:{b:-10,s:+15,t:+25,k:+5},sum:'공존형. 여론·안전 동반 상승'},
+     ]},
+  ],
+  events:[
+    {name:'지반 조사 이상 발견',e:{b:-8,s:-10,k:-5}},
+    {name:'해외 핵심 기술진 합류',e:{k:+15,s:+5}},
+    {name:'국회 특별감사 통보',e:{b:-10,t:-10}},
+    {name:'국제 원자력 학회 현장 방문',e:{k:+10,t:+10}},
+    {name:'핵심 설계 오류 발견',e:{k:-20,s:-15,b:-15}},
+  ],
+  endings:[
+    {icon:'🏆',ey:'최고 엔딩',color:'#f0a500',title:'기술 교범',cond:G=>G.k>=85&&G.s>=70,
+     body:'이준혁의 설계는 IAEA 공식 교범 사례로 채택되었다. 한국형 SMR은 세계 표준이 되었으며, 그의 이름은 원자력 역사에 기록되었다.'},
+    {icon:'⚡',ey:'좋은 엔딩',color:'#3a9de8',title:'수출 선구자',cond:G=>G.k>=75&&G.b>=40,
+     body:'기술 완성도와 예산 효율 모두를 달성한 준혁의 프로젝트는 3개국 수출 계약으로 이어졌다. 한국 에너지 외교의 새 시대가 열렸다.'},
+  ]
+},
+{
+  id:'seo',color:'#00c4aa',
+  name:'박서연',role:'원자력안전위원회 수석 심사관',
+  desc:'독립 규제기관의 대표자. "허가서에 찍힌 도장 하나가 원자로의 반감기보다 오래 기억된다"는 신념으로 살아온 원칙주의자.',
+  trait:'원칙주의 · 냉정 · 정치적 압력 저항 · 사회적 고립',
+  stats:['안전 +15','여론 -5'],
+  focus:'규제·감사 중심 루트 — 독립성 수호 vs 프로젝트 생존',
+  init:{b:80,s:65,t:45,k:50},
+  phases:[
+    {title:'부지 심사 — 활성단층 비공개 보고서',
+     sit:'SMR 부지를 최종 확정하는 단계. 이준혁 총감독은 해안 부지를, 청와대는 내륙 산간을 원한다. 그런데 서연의 책상 위에 한국지질자원연구원의 비공개 보고서가 있다. 해안 부지 인근에서 미세한 활성단층 흔적이 발견되었다. 학계에서도 의견이 분분한 수준이지만 규제자로서 이 리스크를 간과할 수 없다.',
+     q:'심사관의 권한을 어떻게 행사할 것인가?',
+     choices:[
+       {t:'공식 "보완 요구서"를 발송하고 정밀 재조사를 명령한다. 확실하지 않은 위험이라도 법과 원칙에 따라 검증하겠다는 선언이다. 공기는 6개월 지연된다.',e:{b:-15,s:+15,t:+10,k:0},sum:'규제 원칙 고수. 안전·여론 상승, 예산 소모'},
+       {t:'"조건부 승인"을 발행한다. 시공 중 실시간 지반 모니터링 시스템 구축을 건설사 비용으로 의무화한다.',e:{b:-5,s:+5,t:0,k:+10},sum:'현실적 절충. 기술 상승, 소폭 비용'},
+       {t:'정부 내부 검토안을 수용해 "무수정 통과"시킨다. 사업 불확실성 해소가 우선이다.',e:{b:+10,s:-15,t:-10,k:+15},sum:'묵인형. 예산·기술 확보, 안전 대폭 하락'},
+     ]},
+    {title:'인허가 — 격납 건물 5%의 사투',
+     sit:'이준혁이 제출한 격납 건물 설계의 벽 두께는 1.2m. 서연은 IAEA 권고안 1.3m를 요구하며 허가를 보류했다. 이준혁은 최신 시뮬레이션 데이터를 들이밀며 반발하고, 청와대는 "그 5% 때문에 수백억 원의 예산과 3개월이 낭비된다"며 서연을 압박한다.',
+     q:'독립 심사관으로서 어떤 결정을 내리겠는가?',
+     choices:[
+       {t:'허가를 보류하고 IAEA GEN-IV 최고 기준 적용을 조건으로 명시한다. 어떤 정치적 압박도 원칙을 굽힐 수 없다.',e:{b:-15,s:+25,t:+10,k:+5},sum:'원칙 최우선. 안전 최대 상승'},
+       {t:'공개 기술 토론회를 열어 제3의 학회에 검증을 위탁한다. 밀실 심사에서 벗어나 여론을 아군으로 만든다.',e:{b:-10,s:+10,t:+20,k:0},sum:'투명성 전략. 여론 극대화'},
+       {t:'이준혁의 시뮬레이션 데이터를 인정하고 즉시 승인한다. 대신 시공 중 정기 검증 주기를 2배로 늘린다.',e:{b:+10,s:-10,t:-15,k:+15},sum:'기술 신뢰형. 예산·기술 확보, 안전·여론 타격'},
+     ]},
+    {title:'착공 감리 — 불법 하도급의 발견',
+     sit:'본공사 시작 후 첫 현장 불시 감리. 서연이 서류를 샅샅이 뒤진 결과, 핵심 특수 배관 용접 공정이 3단계 아래 하청업체로 넘어가 있는 것을 발견했다. 오승민 소장은 "업계 관행"이라며 눈감아달라고 읍소한다.',
+     q:'규제기관으로서 하청 구조에 어떻게 개입하겠는가?',
+     choices:[
+       {t:'해당 공정에 작업 중지 명령을 내리고 원청 직고용을 지시한다. 관행이라는 이름의 불법을 칼같이 도려낸다.',e:{b:-15,s:+20,t:+5,k:-5},sum:'강력 개입. 안전 대폭 상승, 예산 손실'},
+       {t:'상주 감리원을 증원하고 NSSC 불시 특별 검사권을 발동한다.',e:{b:-5,s:+10,t:+5,k:0},sum:'보완 감시형. 균형 상승'},
+       {t:'오승민 소장의 자체 품질 보증 각서를 받고 관행을 인정한다.',e:{b:+10,s:-15,t:-10,k:+5},sum:'관행 인정형. 안전 하락'},
+     ]},
+    {title:'불량 부품 — 내부 고발자의 제보',
+     sit:'어느 밤, 서연의 개인 이메일로 낯선 제보가 들어온다. 하청업체 직원이 보낸 "핵심 부품 성적서 조작" 증거다. 이미 해당 부품 일부가 원자로 기초 뼈대에 설치된 상태. 이준혁과 오승민은 "내부적으로 조용히 처리할 테니 공론화만은 말아달라"며 무릎을 꿇는다.',
+     q:'내부 고발 정보를 어떻게 처리하겠는가?',
+     choices:[
+       {t:'제보자를 공식 내부고발자로 등록하고 검찰에 송치한다. 현장 전면 특별 감사를 즉각 개시한다.',e:{b:-20,s:+20,t:+20,k:-10},sum:'원칙+투명성. 안전·여론 최대 상승'},
+       {t:'익명성을 보호하는 조건으로 NSSC 주도의 제한적 비밀 감사를 진행한다.',e:{b:-10,s:+10,t:+10,k:0},sum:'절충형. 안전·여론 부분 확보'},
+       {t:'이준혁을 불러 48시간 내 자체 보고를 촉구한다. 미이행 시 공식 조사 개시를 예고한다.',e:{b:0,s:+5,t:+5,k:0},sum:'압박형. 최소 비용으로 안전 부분 확보'},
+     ]},
+    {title:'핵연료 장전 — 선거 D-100과 턱걸이 수치',
+     sit:'핵연료 장전 허가 신청서가 접수되었다. 청와대 정하은 수석은 선거 100일 전에 "가동 성공" 뉴스가 필요하다며 매일 전화를 건다. 최종 테스트 결과, 냉각재 밸브 응답 속도가 합격 기준선에 겨우 턱걸이(91%). 법적 기준(90%)은 통과했지만, 서연의 직감은 찜찜하다.',
+     q:'운전 허가를 어떻게 처리하겠는가?',
+     choices:[
+       {t:'승인을 보류하고 밸브 전면 재점검을 명령한다. 선거 전 가동이 무산되더라도 1%의 위험은 용납할 수 없다.',e:{b:-10,s:+15,t:+15,k:+5},sum:'원칙 수호. 안전·여론 상승, 청와대 반발'},
+       {t:'시민·어민 참관 하에 최종 공개 시운전을 조건으로 허가한다.',e:{b:-5,s:+5,t:+20,k:0},sum:'여론 전환형. 여론 극대화'},
+       {t:'법적 기준을 통과했으므로 즉시 허가한다.',e:{b:+10,s:-10,t:-15,k:0},sum:'절차 준수형. 안전·여론 하락'},
+     ]},
+    {title:'상업 운전 이후 — 규제자의 유산',
+     sit:'우여곡절 끝에 SMR이 상업 가동을 시작했다. 이제 서연은 이번 프로젝트의 경험을 바탕으로 대한민국 원전 규제 체계의 미래를 결정해야 한다. 그녀의 마지막 선택이 NSSC의 역사적 위상을 확정할 것이다.',
+     q:'규제 체계의 유산을 어떻게 설계하겠는가?',
+     choices:[
+       {t:'SMR 안전 규제 백서를 발간하고 IAEA 국제 표준화를 제안한다.',e:{b:-5,s:+15,t:+5,k:+10},sum:'국제 표준화. 안전·기술 상승'},
+       {t:'NSSC 산하 "시민 상설 안전 감시위원회"를 법제화한다.',e:{b:-5,s:+5,t:+20,k:0},sum:'공존형. 여론 최대 상승'},
+       {t:'차세대 원자력 심사관 양성 아카데미를 설립한다.',e:{b:-10,s:+15,t:0,k:+5},sum:'역량 강화형. 안전·기술 상승'},
+     ]},
+  ],
+  events:[
+    {name:'정치권 심사 기간 단축 압박',e:{t:-10,s:-5}},
+    {name:'국제 심사단 공동 감사 제의',e:{s:+15,k:+5}},
+    {name:'원안위 예산 삭감 통보',e:{b:-15,s:-5}},
+    {name:'민간 환경단체 연대 서명 제출',e:{t:+20}},
+    {name:'전임 심사관 비리 의혹 연루 보도',e:{t:-25,b:-5}},
+  ],
+  endings:[
+    {icon:'⚖️',ey:'최고 엔딩',color:'#00c4aa',title:'서연 프로토콜',cond:G=>G.s>=85&&G.t>=65,
+     body:'당신이 정립한 심사 지침은 "서연 프로토콜"이라는 이름으로 IAEA 공식 표준 가이드북에 등재되었다. "정치 권력은 유한하지만 원자력의 반감기는 무한하다"는 당신의 말은 후배 심사관들의 좌우명이 되었다.'},
+    {icon:'🏛️',ey:'좋은 엔딩',color:'#00dc82',title:'광장의 심사관',cond:G=>G.t>=75&&G.s>=60,
+     body:'밀실에서 이루어지던 원전 심사를 투명하게 광장으로 이끌어낸 당신의 진심은 대한민국 역사상 처음으로 "사회적 대합의를 통한 원전 가동"이라는 기적을 낳았다.'},
+    {icon:'🔒',ey:'특수 엔딩',color:'#9a5fe8',title:'철의 수문장',cond:G=>G.s>=80&&G.t<50,
+     body:'원전의 안전을 지켜냈지만 주변의 모든 사람을 잃었다. 완공식에 초청받지 못한 채 외딴 사무실에 홀로 남았지만, 완벽한 안전 수치를 보며 만족스러운 미소를 짓는 외롭고 서슬 퍼런 수문장이다.'},
+  ]
+},
+{
+  id:'min',color:'#00dc82',
+  name:'김민준',role:'지역 어민 대표 / 시민단체 의장',
+  desc:'발전소 예정지 인근 어촌 공동체의 대변인. 노년층의 "투쟁"과 청년층의 "실리" 사이에서 균형을 잡는 현실주의 협상가.',
+  trait:'현실적 · 협상 가능 · 조직력 · 불신 누적 시 급진화',
+  stats:['여론 +15','예산 -10'],
+  focus:'여론·공동체 중심 루트 — 정보 접근권과 공정한 보상',
+  init:{b:90,s:45,t:65,k:45},
+  phases:[
+    {title:'부지 선정 — 우리 마을이 유력 후보지다',
+     sit:'해안 부지 유력 후보에 민준의 어촌이 포함되었다. 평생 배를 타온 노년층은 "고향과 생존권을 지키자"며 결사 투쟁을 주장하고, 청년회와 상인들은 "어차피 막을 수 없다면 보상금을 받고 떠나자"며 실리를 요구한다. 민준은 두 집단 사이에서 공동체의 입장을 정해야 한다.',
+     q:'공동체의 대표자로서 어떤 전략을 취하겠는가?',
+     choices:[
+       {t:'무조건적인 반대 대신 정부와의 공식 협상 테이블을 구성한다. 어업 피해 객관적 보상 실사, 지역민 우선 고용, 정보 공개 협약을 전제 조건으로 내건다.',e:{b:-5,s:0,t:+20,k:0},sum:'협상 전략. 여론 대폭 상승'},
+       {t:'다른 후보지 주민들과 연대해 "부지 선정의 민주적 재검토"를 요구하는 지역 연합을 결성한다.',e:{b:0,s:0,t:+15,k:0},sum:'연대 전략. 여론 상승, 협상력 강화'},
+       {t:'실리적인 보상에 집중한다. 어업권 소멸 보상금, 이주 정착금 등 가능한 한 많은 보상금을 받아내는 데 집중한다.',e:{b:+20,s:0,t:-10,k:0},sum:'실리 전략. 예산 확보, 공동체 신뢰 하락'},
+     ]},
+    {title:'인허가 — 공청회 300명의 무게',
+     sit:'부지 인허가 공청회가 열렸다. 이준혁과 박서연은 공학적 지표와 시뮬레이션으로 "기술적으로 안전하다"고 주장하지만, 객석을 채운 300명 주민에게는 외계어처럼 들릴 뿐이다. 그들이 납득할 수 있는 설명이 필요하다.',
+     q:'공청회를 어떻게 활용하겠는가?',
+     choices:[
+       {t:'시민단체가 주축이 되어 독립 전문가를 초청한다. 정부 자료를 주민이 직관적으로 이해할 수 있는 언어로 번역해 정보 비대칭을 해소한다.',e:{b:-10,s:0,t:+20,k:+10},sum:'정보 민주화. 여론·기술 상승'},
+       {t:'주민들의 우려를 담은 질의서 100개를 서면으로 제출하고, 정부가 모두 문서로 답변하도록 요구한다.',e:{b:0,s:+5,t:+15,k:0},sum:'기록 전략. 안전·여론 상승'},
+       {t:'미리 준비한 보상금 협약서 초안을 공청회장에서 처음으로 공개하며 서명을 공개적으로 요청한다.',e:{b:+15,s:-15,t:-10,k:0},sum:'계약 선점형. 예산 확보, 안전·여론 타격'},
+     ]},
+    {title:'착공 준비 — 지역 고용 협약의 함정',
+     sit:'본공사 착공을 앞두고 노동부와 주계약 건설사(오승민 팀)가 "지역 상생 고용 협약"을 제안했다. 주민 200명을 발전소 건설 현장 보조 인력으로 우선 채용한다는 내용. 취업난에 시달리던 청년들은 환호하지만, 이 협약에 서명하면 보상금 재협상 권한은 사실상 소멸한다.',
+     q:'단기 고용과 장기 협상력 중 어느 쪽을 선택하겠는가?',
+     choices:[
+       {t:'협약에 서명한다. 200명의 일자리는 즉각적이고 실질적인 혜택이다. 지역 경제 안정이 공동체의 첫 번째 요구다.',e:{b:0,s:-20,t:+20,k:0},sum:'고용 우선. 여론 대폭 상승, 안전 약화'},
+       {t:'협약 조건을 수정 협상한다. 고용 보장 내용은 유지하되, 보상금 재협상권은 별도 조항으로 유지할 것을 요구한다.',e:{b:0,s:0,t:+10,k:0},sum:'조건부 수용. 여론 상승, 권한 유지'},
+       {t:'협약을 거부하고 보상금 협상력을 유지한다. 눈앞의 일자리보다 장기적 권리가 중요하다.',e:{b:+10,s:0,t:-10,k:0},sum:'실리 우선. 예산 확보, 여론 하락'},
+     ]},
+    {title:'불량 부품 — 시민 감시의 힘',
+     sit:'부실 공사 소문이 돌던 와중, 현장에 투입된 주민 노동자가 어두운 표정으로 민준의 사무실을 찾아왔다. 그의 손에는 은폐되려던 "규격 미달 용접 부품 및 균열 가동 정황"이 담긴 내부 블랙박스 영상과 도면이 들려 있다.',
+     q:'내부 정보를 어떻게 활용하겠는가?',
+     choices:[
+       {t:'즉시 박서연 심사관에게 정식 제보한다. 공식 경로를 통한 독립 조사가 이루어지도록 강력히 요구한다.',e:{b:0,s:+20,t:+15,k:+20},sum:'제도 활용. 안전·여론·기술 동반 상승'},
+       {t:'방송사 탐사보도팀과 손을 잡고 메인 뉴스 시사 프로그램에 현장 사진을 전면 폭로한다.',e:{b:0,s:+10,t:+25,k:+20},sum:'여론 최대화. 여론 수치 최고 상승'},
+       {t:'이 정보를 협상 카드로 활용한다. 건설사를 압박해 주민 상시 독립 감시단 설치와 추가 보상금을 요구한다.',e:{b:+15,s:-10,t:-10,k:-10},sum:'협상 레버리지. 예산 확보, 안전·여론 타격'},
+     ]},
+    {title:'핵연료 장전 — 4천 명의 서명',
+     sit:'핵연료 장전식이 코앞으로 다가왔다. 민준은 공개 모의 대피 훈련과 피난로 확장을 요구하며 4천 명의 친필 서명을 받았다. 이준혁 총감독은 "불필요한 공포 조성"이라며 거세게 반대하고 있다.',
+     q:'대피 훈련 요구를 어떻게 밀어붙일 것인가?',
+     choices:[
+       {t:'4천 명 서명부를 근거로 국회 청원을 제출한다. "원전 반경 5km 이내 공동체 방재 훈련 의무화 특별 조례안" 제정을 청원한다.',e:{b:0,s:+10,t:+25,k:0},sum:'입법 전략. 여론 최대 상승'},
+       {t:'대피 훈련과 피난로 확장이 이루어지지 않으면 핵연료 장전 일정 직전에 대규모 집회를 예고한다.',e:{b:-10,s:+5,t:+15,k:0},sum:'압박 전략. 여론 상승'},
+       {t:'"민관 합동 비공개 훈련"으로 수위를 낮추는 대신, 마을 내 방사능 방재 센터 건립과 주민 방호물품 배급 지원을 받아낸다.',e:{b:0,s:+15,t:+5,k:+10},sum:'현실적 타협. 안전·기술 상승'},
+     ]},
+    {title:'상업 운전 — 공동체의 미래 설계',
+     sit:'발전소가 가동되었다. 민준의 책상 위에는 그동안 치열하게 투쟁하여 확보한 "수익 환원 및 지역 상생 메커니즘"의 최종 설계도 서류가 놓여 있다. 이 최종 서명이 향후 수십 년간 마을의 명운을 결정짓는다.',
+     q:'지역 공동체의 장기 이익을 어떻게 확보하겠는가?',
+     choices:[
+       {t:'발전 수익의 3%를 지역 환경기금으로 법제화한다. 해양 생태계 모니터링, 어민 자녀 장학재단, 마을 복지 연금으로 사용되도록 구조화한다.',e:{b:-10,s:+5,t:+20,k:0},sum:'공존 제도화. 여론 대폭 상승'},
+       {t:'"SMR 민관합동운영위원회"를 신설하고 주민 대표단이 직접 참여하는 거버넌스 모델을 제안한다.',e:{b:-10,s:+5,t:+20,k:0},sum:'거버넌스 혁신. 여론 대폭 상승'},
+       {t:'향후 수년간의 상생 자금을 일시불 보상금으로 선제 환수한다. 이 자본으로 주민 전원이 주주로 참여하는 신재생에너지 사업에 투자한다.',e:{b:+20,s:-10,t:-5,k:0},sum:'실리형. 예산 확보'},
+     ]},
+  ],
+  events:[
+    {name:'어민 집단 반발 시위',e:{t:-10,b:-5}},
+    {name:'인근 지역 주민 연대 합류',e:{t:+20}},
+    {name:'언론 취재팀 현장 방문',e:{t:+10,s:+5}},
+    {name:'보상금 분쟁 소송 제기',e:{b:-10,t:-10}},
+    {name:'가짜뉴스 전국 확산',e:{t:-15}},
+  ],
+  endings:[
+    {icon:'🌿',ey:'최고 엔딩',color:'#00dc82',title:'공존의 아이콘',cond:G=>G.t>=85&&G.s>=55,
+     body:'기술과 로컬 공동체가 대등하고 민주적으로 상생할 수 있음을 증명한 민준의 사례는 한국뿐 아니라 세계의 지역 에너지 갈등 해결 교과서가 되었다.'},
+    {icon:'🏘️',ey:'좋은 엔딩',color:'#3a9de8',title:'마을을 지킨 협상가',cond:G=>G.t>=60&&G.b>=60,
+     body:'거대한 발전소는 들어섰지만 어촌 마을은 살아남았다. 예산과 여론의 균형을 유지하며 일자리·보상·감시권을 동시에 확보한 민준의 협상은 공동체 역사에 남았다.'},
+  ]
+},
+{
+  id:'ha',color:'#f0a500',
+  name:'정하은',role:'청와대 에너지 수석비서관',
+  desc:'정치 일정에 민감한 청와대의 대리인. 예산 지원 권한을 무기로 공기 단축을 압박한다. 정치적 계산에는 능하지만 공학적 한계를 이해하지 못한다.',
+  trait:'단기 성과 중심 · 예산 통제 · 정치적 민감 · 기술 과신',
+  stats:['예산 +15','기술 -5'],
+  focus:'정치·예산 중심 루트 — 선거 일정 vs 안전·여론',
+  init:{b:115,s:45,t:55,k:45},
+  phases:[
+    {title:'부지 선정 — 정치와 기술의 갈림길',
+     sit:'SMR 후보 부지 두 곳이 최종 테이블에 올랐다. 여당 핵심 지역구인 A 지역을 여당 지도부가 밀고 있고, 이준혁을 포함한 기술진은 지질 평가 1위 B 지역을 원한다. 다음 선거까지 18개월. 하은에게 "착공식 사진"이 필요하다.',
+     q:'선거 일정을 고려해 어느 부지를 밀 것인가?',
+     choices:[
+       {t:'여당 핵심 지지 지역(A 지역)을 공식 후보지로 밀어붙인다. 지역구 의원들의 지지를 확보하고 예산 패키지와 함께 착공식을 준비한다.',e:{b:+15,s:-10,t:+5,k:-5},sum:'정치 우선. 예산·여론 확보, 안전·기술 하락'},
+       {t:'기술 평가 1위 지역(B 지역)을 선택한다. 정치적 손해를 감수하더라도 기술적 근거가 있는 결정이 장기적으로 유리하다.',e:{b:-10,s:+10,t:-5,k:+10},sum:'기술 존중형. 안전·기술 확보, 예산·여론 소폭 타격'},
+       {t:'두 지역을 "복수 검토" 대상으로 발표하며 결정을 유예한다. 모두를 달래면서 시간을 번다.',e:{b:-5,s:0,t:+5,k:+5},sum:'중립 유예. 기술·여론 소폭 상승'},
+     ]},
+    {title:'인허가 — 박서연의 18개월 요구',
+     sit:'박서연은 "추가 안전 검토 18개월"을 요구하며 허가를 보류했다. 청와대와 여당 지도부는 "선거 전 가시적 성과"를 요구한다. 하은에게 직접 조정안을 만들어 오라는 지시가 내려온다.',
+     q:'독립 규제기관을 어떻게 다룰 것인가?',
+     choices:[
+       {t:'예산 지원 증대를 조건으로 박서연에게 비공개 면담을 요청해 기한 압축을 협상한다.',e:{b:-10,s:-10,t:+15,k:0},sum:'협상형. 여론 상승, 안전 타격'},
+       {t:'규제기관의 요구를 공식 수용하고 정치권에 "안전이 우선"임을 설득한다.',e:{b:-5,s:+10,t:-10,k:+5},sum:'안전 존중형. 안전·기술 확보, 여론 타격'},
+       {t:'대통령에게 보고해 규제기관에 "협조 압박"을 가한다.',e:{b:+15,s:-10,t:-20,k:0},sum:'권력 동원. 예산 확보, 안전·여론 대폭 타격'},
+     ]},
+    {title:'착공 준비 — 예산 배분의 정치학',
+     sit:'착공을 앞두고 현장 운영 비용이 당초 계획보다 증가할 가능성이 보고된다. 오승민 팀은 "예산 여유가 부족하면 품질 관리에 부담이 된다"고 우려를 전달했다. 예산위원회에서는 원전 예산 30% 삭감안이 발의된 상태다.',
+     q:'예산을 어떻게 지킬 것인가?',
+     choices:[
+       {t:'현장 운영 예산을 필요한 만큼 전액 증액한다. 예산이 바닥나면 모든 것이 끝난다.',e:{b:-15,s:+10,t:+5,k:+5},sum:'예산 확보. 안전·기술 상승'},
+       {t:'기존 예산 범위 내에서 공정을 진행한다. 절감한 예산을 정치 자원으로 활용한다.',e:{b:+5,s:-10,t:-5,k:0},sum:'긴축형. 예산 확보, 안전·여론 타격'},
+       {t:'추가로 필요한 예산의 일부만 증액하고, 핵심 공정 위주로 관리 범위를 재조정한다.',e:{b:-10,s:+5,t:+5,k:0},sum:'효율화. 균형 소폭 상승'},
+     ]},
+    {title:'건설 본공사 — 불량 부품의 정치적 위기',
+     sit:'시민단체를 중심으로 "부품 품질이 당초 설계와 다르다"는 의혹이 확산된다. 김민준은 언론 대응 전 공식 입장을 요구하며 연락해 왔다. 오승민은 "현장 기준에는 문제가 없다"고 보고하지만 세부 자료 공개에는 난색을 보인다.',
+     q:'이 위기를 어떻게 관리할 것인가?',
+     choices:[
+       {t:'대통령이 직접 사과 성명을 발표하고 전면 재검사를 약속한다. 선제적 사과가 최선의 방어다.',e:{b:-25,s:+10,t:+25,k:0},sum:'선제 사과. 여론 최대 회복'},
+       {t:'오승민의 보고를 신뢰하고 공식 해명을 발표한다. 내부 처리 후 결과만 공개한다.',e:{b:-5,s:-10,t:-5,k:+10},sum:'저자세 관리. 여론 타격'},
+       {t:'책임을 오승민 팀과 이준혁에게 돌리고 정부는 "발견자"로 포지셔닝한다.',e:{b:0,s:0,t:-20,k:0},sum:'책임 전가. 여론 대폭 타격'},
+     ]},
+    {title:'핵연료 장전 — 선거 D-100',
+     sit:'선거가 4개월 앞으로 다가왔다. 하은은 핵연료 장전 일정을 2주 앞당겨 "선거 전 시운전 성공"을 연출하길 원한다. 이준혁은 기술적으로 불가능하다며 반대하고 있다.',
+     q:'일정 단축을 어떻게 추진할 것인가?',
+     choices:[
+       {t:'이준혁을 불러 2주 단축 가능성을 검토하도록 지시한다. 정치 일정은 엔지니어의 일정표보다 중요하다.',e:{b:-5,s:-10,t:+10,k:-5},sum:'일정 단축. 안전·기술 하락'},
+       {t:'일정은 유지하되 "준비 완료 선언식"을 선거 전에 치른다. 실질보다 이미지가 먼저다.',e:{b:-10,s:0,t:+10,k:0},sum:'이미지 전략. 여론 상승'},
+       {t:'선거 일정과 무관하게 기술적 일정을 그대로 유지한다. 안전 사고가 나면 선거는 끝난다.',e:{b:0,s:+5,t:-5,k:+5},sum:'원칙 유지. 소폭 개선'},
+     ]},
+    {title:'상업 운전 — 정치적 유산',
+     sit:'선거가 마무리되고 SMR 발전소가 상업 운전에 들어갔다. 에너지 장관직 출마를 앞둔 하은의 마지막 선택이 정치적 이미지를 확정짓는다.',
+     q:'이 프로젝트를 어떤 "정치적 성과"로 규정할 것인가?',
+     choices:[
+       {t:'민생 안정의 상징으로 만든다. 전기료 인하 정책을 발표하고 일반 가정 우선 공급으로 지지를 공고히 한다.',e:{b:-5,s:0,t:+20,k:0},sum:'민심 공략. 여론 최대 상승'},
+       {t:'SMR 수출 외교를 주도하며 국가 전략 산업으로 격상시킨다.',e:{b:+5,s:0,t:+5,k:+10},sum:'외교형. 예산·기술·여론 균형 상승'},
+       {t:'추가적인 정치적 상징화는 최소화한다. 조용히 성과를 정리하고 다음 스텝을 준비한다.',e:{b:0,s:0,t:+15,k:+5},sum:'안정화형. 여론·기술 소폭 상승'},
+     ]},
+  ],
+  events:[
+    {name:'야당 국정조사 요구',e:{t:-20,b:-10}},
+    {name:'여론조사 지지율 급등',e:{t:+20,b:+5}},
+    {name:'해외 에너지 가격 급등',e:{b:+15,t:+10}},
+    {name:'전직 장관 비리 연루 의혹',e:{t:-20,b:-5}},
+    {name:'대통령 발전소 시찰 일정 확정',e:{t:+20,b:+10}},
+  ],
+  endings:[
+    {icon:'🏛️',ey:'최고 엔딩',color:'#f0a500',title:'에너지 장관',cond:G=>G.t>=70&&G.b>=50,
+     body:'하은은 이 프로젝트를 발판으로 에너지부 장관이 되었다. 정치와 기술의 경계에서 자신만의 방식으로 균형을 찾았다는 평가를 받는다.'},
+    {icon:'🌐',ey:'좋은 엔딩',color:'#3a9de8',title:'외교의 설계자',cond:G=>G.b>=70&&G.t>=55,
+     body:'SMR 수출 외교를 주도한 하은의 이름은 에너지 안보 역사에 남았다. 예산과 국익을 동시에 확보한 외교관으로 평가받는다.'},
+    {icon:'⚠️',ey:'특수 엔딩',color:'#e8463a',title:'정치 붕괴',cond:()=>false, // triggered separately
+     body:'청와대와 여당 지도부는 당신에 대한 신뢰를 완전히 거두었다. 모든 권한을 박탈당한 채 프로젝트에서 배제되었다.'},
+  ]
+},
+{
+  id:'oh',color:'#e8603a',
+  name:'오승민',role:'주계약 건설사 현장소장',
+  desc:'30년 건설 현장 경력의 베테랑. 자신의 전문성에 자부심이 뛰어나지만 원자력 기술 분야에는 무지한 편이다. 위의 압박과 아래의 부실 사이에 끼인 인물.',
+  trait:'실용주의 · 현장 자부심 · 압박에 취약 · 충성과 원칙 사이',
+  stats:['기술 +5','안전 -5'],
+  focus:'현장·품질 중심 루트 — 원칙 vs 압박과 관계',
+  init:{b:95,s:45,t:50,k:55},
+  phases:[
+    {title:'착공 전 — 이 프로젝트에 임할 것인가',
+     sit:'회사에서 SMR 프로젝트 계약을 체결하기로 했다. 그런데 착공 전 설명회에서 이준혁 총감독과 어민 대표 김민준이 원전 환경 파괴 문제로 격하게 논쟁하는 것을 목격했다. 승민도 이전에 살던 지역에서 무리한 하천 공사로 오히려 홍수 피해가 커진 경험이 있다.',
+     q:'이 프로젝트에 어떤 자세로 임할 것인가?',
+     choices:[
+       {t:'회사에 친환경 자재 사용을 건의하고, 환경 파괴를 최소화하는 방향으로 공사를 지시한다. 여론이 좋아야 공사가 순탄하다.',e:{b:+10,s:0,t:+10,k:-10},sum:'친환경 우선. 여론·예산 상승, 기술 약화'},
+       {t:'반대해도 결정된 건 결정된 것이다. 내 할 일은 공사를 잘 마무리하는 것이다.',e:{b:0,s:0,t:-30,k:0},sum:'현실 수용형. 여론 대폭 하락'},
+       {t:'아무리 생각해도 원자력은 위험하다. 나는 이 일에서 빠지기로 했다.',e:{b:0,s:0,t:0,k:0},sum:'⚠ 이 선택은 게임 이탈 엔딩으로 이어진다',special:'exit'},
+     ]},
+    {title:'착공 준비 — 하청업체 선택',
+     sit:'하청업체를 결정해야 한다. 예산 범위 내에서 효율적인 업체를 찾는 것이 승민의 역할이다. 회사는 비용 절감을 원하지만, 승민은 과거 하청 관리 실패로 큰 곤욕을 치른 경험이 있다.',
+     q:'어떤 하청 구조를 선택하겠는가?',
+     choices:[
+       {t:'책정 예산보다 비용을 더 들여 효율성 높은 검증된 업체와 계약한다. 품질이 먼저다.',e:{b:-20,s:+10,t:0,k:+10},sum:'품질 우선. 비용 증가, 안전·기술 상승'},
+       {t:'책정 예산에 맞춰 내 경험상 이 일에 특화된 업체를 선정한다.',e:{b:-10,s:+10,t:0,k:0},sum:'경험 기반. 적정 비용, 안전 상승'},
+       {t:'예산을 아끼는 것이 낫다. 나의 지도력과 감리원 협업으로 큰 문제는 없을 것이다.',e:{b:+10,s:0,t:0,k:-10},sum:'비용 절감형. 예산 확보, 기술 하락'},
+     ]},
+    {title:'기초 공사 — 지반 이상 발견',
+     sit:'기초 굴착 중 연약 지반이 발견되었다. 승민의 30년 경험으로는 이곳에 지으면 나중에 문제가 생길 것이다. 이준혁 팀은 "허용 범위 내"라고 판단하지만, 승민은 그 판단에 동의하기 어렵다.',
+     q:'총감독 이준혁에게 어떻게 말할 것인가?',
+     choices:[
+       {t:'"이 지역에서는 공사가 불가능하고 다른 곳을 찾아봐야 합니다. 예산 문제가 생기더라도 안전이 먼저입니다."라고 단호하게 말한다.',e:{b:-20,s:+10,t:-10,k:-10},sum:'안전 우선. 예산·기술 타격'},
+       {t:'"이곳에 문제가 있는데 기술적 자문을 더 받을 수 있을까요?"라고 제안한다. 모르는 부분은 전문가에게 맡긴다.',e:{b:-10,s:+15,t:+10,k:+10},sum:'전문가 의뢰형. 안전·기술·여론 균형 상승'},
+       {t:'"박서연 심사관의 도움을 받아 해결하겠습니다."라고 말한다.',e:{b:-20,s:+30,t:+10,k:-15},sum:'규제자 연계형. 안전 최대 상승, 기술 타격'},
+     ]},
+    {title:'중간 공사 — 공기 단축 압박',
+     sit:'바다 인근 공사 지역이라 여름 태풍과 홍수로 공사가 지연되고 있다. 청와대 정하은 수석이 공기 단축을 요구하며 공사 기간 회의에 참석했다. 정치인이라 현장을 잘 모르는 것 같다.',
+     q:'불가능한 요구를 어떻게 처리하겠는가?',
+     choices:[
+       {t:'"힘들지만 기간을 어떻게든 줄여보겠습니다." 정하은이 예산을 추가로 책정해주겠다고 했다.',e:{b:+10,s:-20,t:0,k:0},sum:'지시 이행형. 예산 확보, 안전 대폭 하락'},
+       {t:'"그건 힘듭니다. 저희도 지켜야 할 원칙이 있고 여기서 줄이는 것은 어렵습니다." 박서연 심사관도 내 말에 동의한다.',e:{b:0,s:0,t:-10,k:0},sum:'원칙 고수. 여론 하락'},
+       {t:'"지금 기술로는 불가능하고, 다른 나라의 기술을 배워오는 것이 중요할 것 같습니다."라고 제안한다.',e:{b:-30,s:0,t:0,k:+20},sum:'기술 도입형. 예산 대폭 소모, 기술 최대 상승'},
+     ]},
+    {title:'마감 공사 — 구조물 안전 기준 선택',
+     sit:'공사가 거의 끝나간다. 이제 원전 비상 대응 구조물을 만들 차례다. 급격한 기후변화로 2003년 국내 기준이 현실과 맞지 않는다는 지적이 있다.',
+     q:'어떤 기준으로 구조물을 만들 것인가?',
+     choices:[
+       {t:'우리나라 2003년 법적 기준에 맞춰 만든다. 법을 지키는 것이 내 역할이다.',e:{b:+10,s:-20,t:0,k:+10},sum:'법정 기준형. 예산 확보, 안전 하락'},
+       {t:'조금 더 엄격한 기준을 적용한다. 기후변화를 고려한 30년 경험의 직감이 이것을 요구한다.',e:{b:-10,s:+20,t:0,k:-10},sum:'경험 기반 강화. 안전 대폭 상승'},
+       {t:'가장 엄격한 국제 기준으로 가장 안전한 원전을 만들겠다.',e:{b:-30,s:+30,t:0,k:-10},sum:'최고 안전 기준. 안전 최대 상승, 예산 대폭 소모'},
+     ]},
+    {title:'준공 — 마지막 체크',
+     sit:'시험운전만이 남았다. 모두의 노력이 결실을 맺는 순간이다. 공사 현장에서 내가 할 수 있는 일은 다 했다. 이제 어떻게 마무리할 것인가?',
+     q:'프로젝트의 마지막을 어떻게 장식할 것인가?',
+     choices:[
+       {t:'동료들과 함께 술 한 잔을 기울이며 프로젝트의 마무리를 축하한다.',e:{b:0,s:0,t:0,k:0},sum:'축하형. 수치 변화 없음'},
+       {t:'시운전 날까지 열심히 체크한다. 용두사미가 되지 않도록 마지막까지 최선을 다한다.',e:{b:0,s:+20,t:0,k:0},sum:'끝까지 점검형. 안전 대폭 상승'},
+       {t:'남은 사람들과 함께 시운전에 참여해 건설 현장을 가장 잘 아는 사람으로서 효율적인 마무리를 돕는다.',e:{b:0,s:+10,t:0,k:+10},sum:'참여형. 안전·기술 상승'},
+     ]},
+  ],
+  events:[
+    {name:'체르노빌 영화 개봉·흥행',e:{b:+20,t:+20}},
+    {name:'태풍·홍수로 공사 지연',e:{s:-20,t:-20,k:-20}},
+    {name:'하청업체 파업',e:{b:-10,t:-10,k:-20}},
+    {name:'해외 혁신 공법 도입 실패',e:{b:-10,t:-10,k:-10}},
+    {name:'현장 안전사고 발생',e:{b:-10,t:-30}},
+    {name:'지역민 반대 운동 해소',e:{b:+10,t:+20,k:+10}},
+  ],
+  endings:[
+    {icon:'🔧',ey:'최고 엔딩',color:'#e8603a',title:'가장 빠른 나라',cond:G=>G.k>=80&&G.s>=80,
+     body:'원전을 가장 빨리, 가장 안전하게 만들어낸 사례로 기록되었다. 승민의 공법이 다른 나라에서 교과서처럼 쓰이고 있다는 소식을 최근에 들었다.'},
+    {icon:'💰',ey:'좋은 엔딩',color:'#f0a500',title:'알뜰족',cond:G=>G.b>=130,
+     body:'예산을 최소한으로 줄이며 프로젝트를 마쳤다. 그 성과로 회사에서 승진했다. 이제 현장소장을 넘어 더 높은 자리에서 프로젝트에 영향을 줄 수 있게 되었다.'},
+    {icon:'🚪',ey:'이탈 엔딩',color:'#9a5fe8',title:'나는 이곳에서 나가겠어',cond:()=>false, // triggered separately
+     body:'나는 다른 일을 받아 다른 프로젝트에 몰두 중이다. 내가 할 뻔했던 일을 맡은 다른 사람은 잘 하고 있을까 하는 생각이 가끔 든다.'},
+  ]
+},
+];
+
+const COLLAPSE=[
+  {icon:'💀',ey:'붕괴 엔딩',color:'#e8463a',title:'재정 붕괴',cond:G=>G.b<=0,
+   body:'예산이 고갈되었다. 미완성 원자로와 수천억의 부채. 프로젝트는 국가 감사 대상이 되었고 당신의 이름은 역대 최대 국책사업 실패의 아이콘으로 기록되었다.'},
+  {icon:'🔥',ey:'붕괴 엔딩',color:'#e8463a',title:'민심 붕괴',cond:G=>G.t<=0,
+   body:'여론의 벽이 무너졌다. 전국적 반핵 시위와 소송으로 건설 중지 가처분이 발동되었다. 원전은 가동되지 못한 채 콘크리트 흉물로 방치되었다.'},
+  {icon:'☢️',ey:'붕괴 엔딩',color:'#e8463a',title:'안전 사고',cond:G=>G.s<=10,
+   body:'누적된 안전 타협이 임계를 넘었다. 냉각재 누출 사고 발생. 반경 5km 주민 대피령이 내려졌다. 체르노빌과 후쿠시마의 역사가 이 땅에서 반복되었다.'},
+  {icon:'⚙️',ey:'붕괴 엔딩',color:'#e8463a',title:'기술 실패',cond:G=>G.k<=20,
+   body:'기술 완성도 미달로 원자력안전위원회가 운전 허가를 거부했다. 재설계에 10년이 필요하다. 프로젝트는 사실상 폐기되었다.'},
+];
+
+const NEUTRAL={icon:'📋',ey:'완료 엔딩',color:'#7ab89a',title:'평범한 완수',
+  body:'특별히 빛나지도, 실패하지도 않았다. 발전소는 예정대로 가동되었고 세상은 어제와 크게 다르지 않다. 하지만 당신은 더 나은 선택이 가능했다는 것을 안다.'};
+
+// ═══════════════════════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════════════════════
+let G={char:null,stat:null,phase:0};
+let _evCb=null;
+
+function clamp(v){return Math.max(0,Math.min(100,v));}
+
+// ── SCREENS ──
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const ms=document.getElementById('mainScroll');
+  if(ms)ms.scrollTop=0;
+}
+
+// ── BUILD CHAR GRID ──
+(function(){
+  const grid=document.getElementById('charGrid');
+  CHARS.forEach(ch=>{
+    const d=document.createElement('div');
+    d.className='char-card';
+    d.style.setProperty('--cc',ch.color);
+    d.innerHTML=`
+      <div class="cc-name">${ch.name}</div>
+      <div class="cc-role">${ch.role.toUpperCase()}</div>
+      <div class="cc-desc">${ch.desc}</div>
+      <div class="cc-trait">${ch.trait}</div>
+      <div class="cc-stats">${ch.stats.map(s=>`<span class="cc-stat">${s}</span>`).join('')}</div>
+      <div class="cc-focus"><strong>${ch.focus.split(' — ')[0]}</strong><br>${ch.focus.split(' — ')[1]||''}</div>
+    `;
+    d.onclick=()=>startGame(ch.id);
+    grid.appendChild(d);
+  });
+})();
+
+function startGame(id){
+  G.char=CHARS.find(c=>c.id===id);
+  G.stat={...G.char.init};
+  G.phase=0;
+  const nm=document.getElementById('lp-name');
+  nm.textContent=G.char.name;
+  nm.style.color=G.char.color;
+  document.getElementById('lp-role').textContent=G.char.role.toUpperCase();
+  showScreen('s-game');
+  renderPhase();
+}
+
+function renderPhase(){
+  updateStats();
+  buildPhaseNav();
+  hideDelta();
+  const ph=G.char.phases[G.phase];
+  document.getElementById('phEyebrow').textContent=`// PHASE ${String(G.phase+1).padStart(2,'0')} / ${String(G.char.phases.length).padStart(2,'0')}`;
+  document.getElementById('phTitle').textContent=ph.title;
+  document.getElementById('sitText').textContent=ph.sit;
+  const cl=document.getElementById('choiceList');
+  cl.innerHTML='';
+  ph.choices.forEach((c,i)=>{
+    const btn=document.createElement('button');
+    btn.className='choice-btn';
+    const effHtml=Object.entries(c.e).map(([k,v])=>{
+      const lbl={b:'예산',s:'안전',t:'여론',k:'기술'}[k];
+      const cls=v>0?'eff-p':v<0?'eff-n':'eff-z';
+      return `<span class="eff-b ${cls}">${lbl} ${v>0?'+':''}${v}</span>`;
+    }).join('');
+    btn.innerHTML=`<div class="ch-inner">
+      <div class="ch-num">선택 ${['A','B','C'][i]}</div>
+      <div class="ch-text">${c.t}</div>
+      <div class="ch-effs">${effHtml}</div>
+    </div><div class="ch-summary">▶ ${c.sum}</div>`;
+    btn.onclick=()=>makeChoice(i);
+    cl.appendChild(btn);
+  });
+  updateWarns();
+  document.getElementById('mainScroll').scrollTop=0;
+}
+
+function updateStats(){
+  const s=G.stat;
+  document.getElementById('sv-b').textContent=s.b;document.getElementById('sf-b').style.width=s.b+'%';
+  document.getElementById('sv-s').textContent=s.s;document.getElementById('sf-s').style.width=s.s+'%';
+  document.getElementById('sv-t').textContent=s.t;document.getElementById('sf-t').style.width=s.t+'%';
+  document.getElementById('sv-k').textContent=s.k;document.getElementById('sf-k').style.width=s.k+'%';
+}
+
+function buildPhaseNav(){
+  const list=document.getElementById('phaseList');
+  list.innerHTML=G.char.phases.map((ph,i)=>{
+    let cls='ph-item';
+    if(i<G.phase)cls+=' done';
+    if(i===G.phase)cls+=' active';
+    return `<div class="${cls}">${String(i+1).padStart(2,'0')} ${ph.title.split('—')[0].trim()}</div>`;
+  }).join('');
+}
+
+function updateWarns(){
+  const s=G.stat,w=[];
+  if(s.b<25)w.push('⚠ 예산 위기');
+  if(s.t<25)w.push('⚠ 여론 붕괴 임박');
+  if(s.s<20)w.push('⚠ 안전 위험');
+  if(s.k<25)w.push('⚠ 기술 임계');
+  const strip=document.getElementById('warnStrip');
+  strip.textContent=w.join('   ');
+  strip.classList.toggle('show',w.length>0);
+}
+
+function showDelta(e){
+  const bar=document.getElementById('deltaBar');
+  const lbl={b:'예산',s:'안전',t:'여론',k:'기술'};
+  bar.innerHTML='<div class="delta-bar-lbl">// 선택 결과</div>'+
+    Object.entries(e).map(([k,v])=>{
+      const cls=v>0?'dc-p':v<0?'dc-n':'dc-z';
+      return `<span class="dc ${cls}">${lbl[k]} ${v>0?'+':''}${v}</span>`;
+    }).join('');
+  bar.classList.add('vis');
+}
+function hideDelta(){
+  const bar=document.getElementById('deltaBar');
+  bar.classList.remove('vis');
+  bar.innerHTML='<div class="delta-bar-lbl">// 선택 결과</div>';
+}
+
+function applyE(e){Object.entries(e).forEach(([k,v])=>{G.stat[k]=clamp(G.stat[k]+v);});}
+
+function checkCollapse(){
+  for(const en of COLLAPSE)if(en.cond(G.stat))return en;
+  return null;
+}
+
+function showEventScreen(ev,cb){
+  _evCb=cb;
+  const lbl={b:'예산',s:'안전',t:'여론',k:'기술'};
+  document.getElementById('evTitle').textContent=ev.name;
+  document.getElementById('evBody').textContent=ev.name+'에 대한 돌발 상황이 발생했습니다. 즉각적인 대응이 필요합니다.';
+  const effsEl=document.getElementById('evEffs');
+  effsEl.innerHTML=Object.entries(ev.e).map(([k,v])=>{
+    const cls=v>0?'evc-p':'evc-n';
+    return `<span class="ev-chip ${cls}">${lbl[k]} ${v>0?'+':''}${v}</span>`;
+  }).join('');
+  showScreen('s-event');
+}
+function afterEvent(){if(_evCb){_evCb();_evCb=null;}}
+
+function makeChoice(idx){
+  const c=G.char.phases[G.phase].choices[idx];
+  // Special: exit / narrative-only
+  if(c.special==='exit'){
+    const exitEnd=G.char.endings.find(e=>e.title==='나는 이곳에서 나가겠어')||NEUTRAL;
+    showEnding(exitEnd);return;
+  }
+  showDelta(c.e);
+  document.querySelectorAll('.choice-btn').forEach(b=>b.disabled=true);
+  setTimeout(()=>{
+    applyE(c.e);
+    const col=checkCollapse();
+    if(col){showEnding(col);return;}
+    G.phase++;
+    if(G.phase>=G.char.phases.length){showEnding(getFinalEnding());return;}
+    // Event?
+    if(G.phase>0&&Math.random()<=0.45){
+      const evs=G.char.events;
+      const ev=evs[Math.floor(Math.random()*evs.length)];
+      applyE(ev.e);
+      showEventScreen(ev,()=>{
+        updateStats();updateWarns();
+        const col2=checkCollapse();
+        if(col2){showEnding(col2);return;}
+        hideDelta();showScreen('s-game');renderPhase();
+      });
+    } else {
+      setTimeout(()=>{updateWarns();hideDelta();renderPhase();},500);
+    }
+  },700);
+}
+
+function getFinalEnding(){
+  for(const e of G.char.endings)if(e.cond(G.stat))return e;
+  return NEUTRAL;
+}
+
+function showEnding(en){
+  showScreen('s-end');
+  document.getElementById('endIcon').textContent=en.icon;
+  const ey=document.getElementById('endEyebrow');
+  ey.textContent=en.ey;ey.style.color=en.color;
+  const tt=document.getElementById('endTitle');
+  tt.textContent=en.title;tt.style.color=en.color;
+  tt.style.textShadow=`0 0 28px ${en.color}44`;
+  document.getElementById('endBody').textContent=en.body;
+  const lbl={b:'예산',s:'안전',t:'여론',k:'기술'};
+  const col={b:'var(--amber)',s:'var(--blue)',t:'var(--g)',k:'var(--purple)'};
+  document.getElementById('endStats').innerHTML=
+    Object.entries(G.stat).map(([k,v])=>
+      `<div class="end-stat"><div class="es-label">${lbl[k]}</div><div class="es-val" style="color:${col[k]}">${v}</div></div>`
+    ).join('');
+}
+
+function restartSame(){startGame(G.char.id);}
+function restartFull(){G={char:null,stat:null,phase:0};showScreen('s-char');}
+</script>
+</body>
+</html>
